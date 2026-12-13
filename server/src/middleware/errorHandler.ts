@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
+import mongoose from 'mongoose'
 import { ZodError } from 'zod'
 import { AppError } from '../utils/AppError'
 
@@ -35,6 +36,14 @@ export function errorHandler(
     const issue = error.issues[0]
     const field = issue?.path.join('.') ?? 'request'
     res.status(400).json({ message: `${field}: ${issue?.message ?? 'Invalid value'}` })
+    return
+  }
+
+  // Last line of defence: the validators run first, but a schema-level rejection is a
+  // bad request, not a server fault, and must not leak Mongoose's stack.
+  if (error instanceof mongoose.Error.ValidationError) {
+    const first = Object.values(error.errors)[0]
+    res.status(400).json({ message: first?.message ?? 'Invalid input' })
     return
   }
 
