@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# env
+.env
+.env.local
+.env.test
+
+# build output
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# logs
+*.log
+npm-debug.log*
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# scratch notes
+pdf_text.txt
+
+# assessment brief — not part of the deliverable
+Event Ticket Booking System Incubyte Assessment.pdf
