@@ -513,3 +513,57 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(res.status).toBe(404)
   })
 })
+
+describe('event input validation', () => {
+  const create = async (body: object) => {
+    const admin = await makeUser('admin')
+    return request(app).post('/api/events').set(bearer(admin.token)).send(body)
+  }
+
+  it('rejects an event that starts in the past with 400', async () => {
+    const res = await create({ ...newEvent(), dateTime: inDays(-1).toISOString() })
+
+    expect(res.status).toBe(400)
+    expect(typeof res.body.message).toBe('string')
+  })
+
+  it('rejects a missing required field with 400', async () => {
+    const { venue: _venue, ...withoutVenue } = newEvent()
+    const res = await create(withoutVenue)
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects a price that is not a whole number of rupees with 400', async () => {
+    const res = await create({ ...newEvent(), price: 2499.5 })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects a negative price with 400', async () => {
+    const res = await create({ ...newEvent(), price: -1 })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects an unknown category with 400', async () => {
+    const res = await create({ ...newEvent(), category: 'opera' })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects an event code that cannot be stored with 400', async () => {
+    const res = await create({ ...newEvent(), eventCode: 'NO' })
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects a non-numeric price filter with 400', async () => {
+    const user = await makeUser()
+    const res = await request(app)
+      .get('/api/events/search?priceMin=cheap')
+      .set(bearer(user.token))
+
+    expect(res.status).toBe(400)
+  })
+})
