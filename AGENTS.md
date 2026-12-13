@@ -5,7 +5,7 @@ Operational contract for anyone — human or AI — working in this repository.
 **Read order:** `docs/00-assessment-analysis.md` (why) → this file (how) → `README.md` (run).
 If this file and the code disagree, fix one of them. If this file and the assessment PDF disagree, **the PDF wins** and this file gets corrected.
 
-**Status:** pre-code. Nothing is implemented. No code before the owner's go-ahead.
+**Status:** backend implemented and green (98 tests). Client not started. No code before the owner's go-ahead.
 
 ---
 

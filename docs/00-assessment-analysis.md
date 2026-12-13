@@ -1,6 +1,6 @@
 # Event Ticket Booking System — Assessment Analysis
 
-> **Status: decisions locked, code not started.** Awaiting the owner's go-ahead.
+> **Status: backend implemented, client not started.** The API is green; see §7.
 > Companion document: `AGENTS.md` (operational contract). If they disagree, `AGENTS.md` is the working rule; if either disagrees with the PDF, the PDF wins.
 
 ---
@@ -12,7 +12,7 @@
 | Brief | `Event Ticket Booking System Incubyte Assessment.pdf` (4 pages) → extracted text in `pdf_text.txt` |
 | Skills | `skillss/` — 12 markdown files, no `references/` or `scripts/` directories |
 | Scaffold | `template.py` existed but **had not been run**. Now executed; 49 empty files/directories created. |
-| Git | `git init` done, **zero commits**, branch `main` |
+| Git | branch `main`, one commit per TDD step (see `git log`), no remote yet |
 | Deadline | Same-day submission. Scope is deliberately trimmed (see §5). |
 
 ### template.py review
@@ -53,11 +53,11 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 
 ### Process and deliverables
 
-- [ ] P1 tests written before implementation, Red → Green → Refactor visible in history
-- [ ] P2 **every business rule R1–R12 covered by a named test** (no numeric coverage gate)
-- [ ] P3 clean code, meaningful names, comments where intent is not obvious
-- [ ] P4 frequent, descriptive commits
-- [ ] P5 `Co-authored-by:` trailer on **every** AI-assisted commit
+- [x] P1 tests written before implementation, Red → Green → Refactor visible in history
+- [x] P2 **every business rule R1–R12 covered by a named test** (no numeric coverage gate)
+- [x] P3 clean code, meaningful names, comments where intent is not obvious
+- [x] P4 frequent, descriptive commits
+- [x] P5 `Co-authored-by:` trailer on **every** AI-assisted commit
 - [ ] P6 README: explanation + backend and frontend setup/run
 - [ ] P7 README: screenshots
 - [ ] P8 README: test report
@@ -68,22 +68,22 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 
 ### Backend
 
-- [ ] B1 Node + TS + Express 5 REST — [ ] B2 real MongoDB via Mongoose — [ ] B3 register + login — [ ] B4 JWT on protected routes — [ ] B5 bcrypt, hash never serialised — [ ] B6 `admin` vs `user`
+- [x] B1 Node + TS + Express 5 REST — [x] B2 real MongoDB via Mongoose — [x] B3 register + login — [x] B4 JWT on protected routes — [x] B5 bcrypt, hash never serialised — [x] B6 `admin` vs `user`
 
 ### Endpoints (all event routes require login)
 
-- [ ] E1 `POST /api/auth/register` — [ ] E2 `POST /api/auth/login`
-- [ ] E3 `POST /api/events` (admin) — [ ] E4 `GET /api/events` — [ ] E5 `GET /api/events/search` — [ ] E12 `GET /api/events/:id` — [ ] E6 `PUT /api/events/:id` (admin) — [ ] E7 `DELETE /api/events/:id` (admin)
-- [ ] E8 `POST /api/events/:id/book` — [ ] E9 `POST /api/events/:id/add-seats` (admin, not on past events) — [ ] E10 `GET /api/bookings/me` — [ ] E11 `POST /api/bookings/:id/cancel` (owner)
+- [x] E1 `POST /api/auth/register` — [x] E2 `POST /api/auth/login`
+- [x] E3 `POST /api/events` (admin) — [x] E4 `GET /api/events` — [x] E5 `GET /api/events/search` — [x] E12 `GET /api/events/:id` — [x] E6 `PUT /api/events/:id` (admin) — [x] E7 `DELETE /api/events/:id` (admin)
+- [x] E8 `POST /api/events/:id/book` — [x] E9 `POST /api/events/:id/add-seats` (admin, not on past events) — [x] E10 `GET /api/bookings/me` — [x] E11 `POST /api/bookings/:id/cancel` (owner)
 
 ### Models
 
-- [ ] M1 `_id` — [ ] M2 `eventCode` unique — [ ] M3 `name` — [ ] M4 `venue` — [ ] M5 `category` — [ ] M6 `dateTime` - [ ] M7 `price` — [ ] M8 `seatsAvailable`
-- [ ] M9 `userId` — [ ] M10 `eventId` — [ ] M11 `tickets` — [ ] M12 `unitPrice` + `totalPrice` — [ ] M13 `bookedAt` — [ ] M14 `status`
+- [x] M1 `_id` — [x] M2 `eventCode` unique — [x] M3 `name` — [x] M4 `venue` — [x] M5 `category` — [x] M6 `dateTime` - [x] M7 `price` — [x] M8 `seatsAvailable`
+- [x] M9 `userId` — [x] M10 `eventId` — [x] M11 `tickets` — [x] M12 `unitPrice` + `totalPrice` — [x] M13 `bookedAt` — [x] M14 `status`
 
 ### Business rules
 
-- [ ] R1 code unique — [ ] R2 rejected on create **and** update — [ ] R3 whole number — [ ] R4 ≥ 1 — [ ] R5 ≤ seats available — [ ] R6 rejection leaves seats **unchanged** — [ ] R7 no booking after start — [ ] R8 full record persisted — [ ] R9 owner only — [ ] R10 only before start (current start time) — [ ] R11 returns seats — [ ] R12 no double cancel / no double refund
+- [x] R1 code unique — [x] R2 rejected on create **and** update — [x] R3 whole number — [x] R4 ≥ 1 — [x] R5 ≤ seats available — [x] R6 rejection leaves seats **unchanged** — [x] R7 no booking after start — [x] R8 full record persisted — [x] R9 owner only — [x] R10 only before start (current start time) — [x] R11 returns seats — [x] R12 no double cancel / no double refund
 
 ### Frontend
 
@@ -219,4 +219,7 @@ Each phase ends green and committed. Every feature is a `test → feat` pair (pl
 
 ## 7. Status
 
-All open questions are resolved (§4). The scaffold is materialised and `.gitignore` is corrected. **No code has been written.** Waiting on the go-ahead to start Phase 0.
+Backend complete and green: 98 tests across auth, events, bookings and transport headers, with
+typecheck and lint clean. Every endpoint E1–E12 and every rule R1–R12 has a named test, including
+the two concurrency proofs (parallel bookings never oversell, parallel cancels refund once).
+Frontend (phases 5–7), README and the exported sessions in `prompts/` are still outstanding.
