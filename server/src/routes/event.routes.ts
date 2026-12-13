@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import * as bookingController from '../controllers/booking.controller'
 import * as eventController from '../controllers/event.controller'
 import { requireAuth } from '../middleware/auth'
 import { requireAdmin } from '../middleware/requireAdmin'
@@ -14,6 +15,9 @@ eventRouter.get('/', eventController.list)
 eventRouter.get('/search', eventController.search)
 
 eventRouter.get('/:id', eventController.getById)
+
+// Booking is the one write a normal user may perform, so no requireAdmin here.
+eventRouter.post('/:id/book', bookingController.book)
 
 eventRouter.post('/', requireAdmin, eventController.create)
 eventRouter.put('/:id', requireAdmin, eventController.update)

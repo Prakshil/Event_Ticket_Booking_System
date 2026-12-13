@@ -1,4 +1,5 @@
 import type { QueryFilter } from 'mongoose'
+import { Booking } from '../models/Booking'
 import { Event, toPublicEvent, type EventAttrs, type PublicEvent } from '../models/Event'
 import { AppError } from '../utils/AppError'
 import { isDuplicateKeyError } from '../utils/mongoErrors'
@@ -120,10 +121,16 @@ export async function updateEvent(
 export async function deleteEvent(id: unknown): Promise<void> {
   assertObjectId(id)
 
-  // Refusing to delete an event with bookings is added with the bookings step, where the
-  // Booking model exists to ask the question.
-  const deleted = await Event.findByIdAndDelete(id)
-  if (!deleted) throw new AppError(404, 'Event not found')
+  // 404 first: an unknown id must not be described as "has bookings".
+  if (!(await Event.exists({ _id: id }))) throw new AppError(404, 'Event not found')
+
+  // D9: any booking blocks deletion, cancelled ones included — they are part of the
+  // event's history and the booking document points at this event.
+  if (await Booking.exists({ eventId: id })) {
+    throw new AppError(409, 'This event has bookings and cannot be deleted')
+  }
+
+  await Event.findByIdAndDelete(id)
 }
 
 export async function addSeats(
