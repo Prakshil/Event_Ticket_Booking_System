@@ -173,6 +173,7 @@ Booking:  none ──► confirmed ──► cancelled (terminal)
 | D19 | **No repository layer.** Services use Mongoose directly. |
 | D20 | **No accessibility audit, no motion audit.** Baseline UI hygiene only. |
 | D21 | `add-seats` is refused on past events (409). |
+| D22 | **Mongoose 9, not 8.** The `mongodb` driver under Mongoose 8 carries open advisories (SRV redirect, reply cross-talk) that are only patched from driver 7.8. The 8.x line cannot take that driver, so the major was bumped. The APIs this app uses are unchanged. |
 
 Defaults applied silently: price may be `0`; new-event seats ≥ 0; no per-user ticket cap; no pagination; no soft deletes; no image uploads; no currency conversion.
 

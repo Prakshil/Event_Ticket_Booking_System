@@ -39,7 +39,7 @@ routes → controllers → services → models
 
 **Stack, locked:**
 
-- Server: Node 22 · TypeScript · **Express 5** · Mongoose 8 · Zod · `jsonwebtoken` · `bcryptjs` · `helmet` · `cors` · `express-rate-limit`
+- Server: Node 22 · TypeScript · **Express 5** · Mongoose 9 · Zod 4 · `jsonwebtoken` · `bcryptjs` · `helmet` · `cors` · `express-rate-limit`
 - Server dev: `jest` + `ts-jest` + `supertest` + `tsx` + ESLint + Prettier
 - Client: React · TypeScript · Vite · Tailwind v4 (Vite plugin) · React Router · `fetch` (no axios, no TanStack Query) · **oxlint** for linting
 - Client: **no test framework** — frontend tests are out of scope for this submission
