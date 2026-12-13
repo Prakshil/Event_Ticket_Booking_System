@@ -5,7 +5,7 @@ Operational contract for anyone — human or AI — working in this repository.
 **Read order:** `docs/00-assessment-analysis.md` (why) → this file (how) → `README.md` (run).
 If this file and the code disagree, fix one of them. If this file and the assessment PDF disagree, **the PDF wins** and this file gets corrected.
 
-**Status:** backend implemented and green (98 tests). Client not started. No code before the owner's go-ahead.
+**Status:** backend implemented and green (98 tests); client implemented (typecheck, oxlint, and Vite build clean). Phase 7 docs updated; live browser verification/screenshots and `prompts/` exports pending.
 
 ---
 
@@ -243,7 +243,7 @@ feat: add ticket booking and cancellation
 OpenCode generated the implementation; I reviewed and tested it.
 
 
-Co-authored-by: OpenCode <AI@users.noreply.github.com>
+Co-authored-by: OpenCode <opencode@ai.invalid>
 ```
 
 - The middle line must be true for that specific commit (who drafted, who fixed, what was verified).
@@ -302,3 +302,26 @@ npm run build
 npm run typecheck
 npm run lint                  # oxlint
 ```
+## Workflow
+- TDD: for backend features, write failing tests first and stop. Implement only after I say so.
+- Don't change a test just to make it pass. If a test is wrong, explain why first.
+- Don't commit or push. I review and commit myself.
+- Don't rewrite files I say are mine.
+- After each task, list the changed files, how to run them, and why you did it that way.
+
+## Code
+- Follow SOLID. Routes wire, controllers handle HTTP, services hold business rules,
+  models hold data. Services use Mongoose directly (no repository layer).
+- Small functions, clear names, comments that explain why.
+- Don't add features or libraries I didn't ask for.
+- Never write secrets into code, tests or commits.
+
+## Decisions
+- All event and booking endpoints need login. Event writes and add-seats need admin.
+- Errors: { "message": "..." } with 400, 401, 403, 404 or 409.
+- Currency is INR, stored as integer rupees (not paise — see §3).
+- PUT can't change seats or set a past date. Past events can't be booked or get seats.
+- Deleting an event with any booking is rejected.
+- Seat changes use atomic conditional updates.
+- Cancellation checks the event's current start time.
+- Tests use the real MongoDB database in MONGODB_URI_TEST.

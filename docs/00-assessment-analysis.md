@@ -1,6 +1,6 @@
 # Event Ticket Booking System — Assessment Analysis
 
-> **Status: backend implemented, client not started.** The API is green; see §7.
+> **Status: backend and frontend implemented; Phase 7 docs/test-report updated.** See §7 for what remains (screenshots + `prompts/` exports + owner commits).
 > Companion document: `AGENTS.md` (operational contract). If they disagree, `AGENTS.md` is the working rule; if either disagrees with the PDF, the PDF wins.
 
 ---
@@ -58,10 +58,10 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 - [x] P3 clean code, meaningful names, comments where intent is not obvious
 - [x] P4 frequent, descriptive commits
 - [x] P5 `Co-authored-by:` trailer on **every** AI-assisted commit
-- [ ] P6 README: explanation + backend and frontend setup/run
+- [x] P6 README: explanation + backend and frontend setup/run
 - [ ] P7 README: screenshots
-- [ ] P8 README: test report
-- [ ] P9 README: **"My AI Usage"** section (tools, how, reflection)
+- [x] P8 README: test report
+- [ ] P9 README: **"My AI Usage"** section (tools, how, reflection — headings ready for author)
 - [ ] P10 `prompts/` — raw, unedited, unsummarised history for every session
 - [ ] P11 public repo link or verified git bundle
 - [ ] P12 *(optional)* live deployment
@@ -87,7 +87,7 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 
 ### Frontend
 
-- [ ] F1 React + TS + Vite — [ ] F2 Tailwind — [ ] F3 register — [ ] F4 login — [ ] F5 upcoming events — [ ] F6 search/filter — [ ] F7 book with quantity — [ ] F8 disabled when sold out — [ ] F9 disabled when started — [ ] F10 My Bookings — [ ] F11 cancel only when possible — [ ] F12/F13/F14/F15 admin create/update/delete/add-seats — [ ] F16 appealing + responsive — [ ] F17 loading/empty/error states — [ ] F18 baseline a11y hygiene (not an audit)
+- [x] F1 React + TS + Vite — [x] F2 Tailwind — [x] F3 register — [x] F4 login — [x] F5 upcoming events — [x] F6 search/filter — [x] F7 book with quantity — [x] F8 disabled when sold out — [x] F9 disabled when started — [x] F10 My Bookings — [x] F11 cancel only when possible — [x] F12/F13/F14/F15 admin create/update/delete/add-seats — [x] F16 appealing + responsive — [x] F17 loading/empty/error states — [x] F18 baseline a11y hygiene (not an audit)
 
 ---
 
@@ -222,4 +222,16 @@ Each phase ends green and committed. Every feature is a `test → feat` pair (pl
 Backend complete and green: 98 tests across auth, events, bookings and transport headers, with
 typecheck and lint clean. Every endpoint E1–E12 and every rule R1–R12 has a named test, including
 the two concurrency proofs (parallel bookings never oversell, parallel cancels refund once).
-Frontend (phases 5–7), README and the exported sessions in `prompts/` are still outstanding.
+
+Frontend complete (phases 5–6): typed `fetch` client with token handling and 401 logout,
+`AuthProvider`, guarded routes, navbar, login/register, event cards with search and filters, the
+booking dialog (kept synced on refresh), My Bookings with cancel, and the admin console (create,
+edit, delete, add seats). Gated by `npm run typecheck`, `npm run lint` (`oxlint`), and `npm run build`.
+
+Phase 7 documentation updated: `docs/test-report/README.md` + `docs/test-report/jest-output.txt`
+populated from the 98-test Jest run, and `README.md` updated with key design decisions, test
+summary, and `My AI Usage` subheadings.
+
+Still outstanding: capturing live UI screenshots into `docs/screenshots/` (blocked in this session
+because Chrome remote debugging was not active), filling in `My AI Usage`, exporting raw sessions
+into `prompts/`, and committing the working tree.

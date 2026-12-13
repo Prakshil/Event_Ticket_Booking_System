@@ -1,1 +1,17 @@
 @import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+}
+
+/* Styled once here because ::backdrop is outside the utility layer's reach in a way that
+   is easy to get subtly wrong. Matches the slate palette used across the app. */
+dialog::backdrop {
+  background-color: rgb(15 23 42 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* The navbar is sticky; keep in-page anchors from landing underneath it. */
+html {
+  scroll-padding-top: 5rem;
+}

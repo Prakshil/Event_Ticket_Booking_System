@@ -147,7 +147,7 @@ feat: add ticket booking and cancellation
 AI-assisted: OpenCode generated the implementation; I reviewed and tested it.
 
 
-Co-authored-by: OpenCode <opencode@users.noreply.github.com>
+Co-authored-by: OpenCode <opencode@ai.invalid>
 EOF
 ```
 
@@ -280,7 +280,7 @@ Use `git commit --cleanup=verbatim`. State truthfully what you and the AI each d
 <e.g. OpenCode generated this; I reviewed and tested it.>
 
 
-Co-authored-by: OpenCode <AI@users.noreply.github.com>
+Co-authored-by: OpenCode <opencode@ai.invalid>
 ```
 Leave off the trailer only if no AI helped with that commit.
 

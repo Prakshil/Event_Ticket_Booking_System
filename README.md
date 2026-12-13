@@ -103,8 +103,7 @@ test, so parallel test files would race.
 
 ## Conventions worth knowing before reading the code
 
-- **Money is an integer number of rupees.** `price`, `unitPrice`, `totalPrice` are integers, never floats. Currency is INR; the UI formats with `Intl.NumberFormat('en-IN', …)`.
-  The UI converts to rupees only for display with `Intl.NumberFormat('en-IN', …)`.
+- **Money is an integer number of rupees.** `price`, `unitPrice`, `totalPrice` are integers, never floats. Currency is INR; the UI formats amounts with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })`.
 - **Errors are always `{ "message": "…" }`.** Status codes are limited to 400 / 401 / 403 / 404 / 409,
   evaluated in that precedence order.
 - **Every event endpoint requires a valid JWT.** There is no anonymous browsing.
@@ -139,35 +138,45 @@ response shapes and the error contract.
 
 ---
 
+## Key design decisions
+
+- **Login-first access:** Every `/api/events` and `/api/bookings` route requires a valid JWT; only registration and login are public.
+- **No read-modify-write on seats:** Booking uses an atomic conditional `findOneAndUpdate` (`dateTime > now` and `seatsAvailable >= tickets`) with best-effort seat restoration if inserting the booking fails; cancellation flips `status: 'confirmed' → 'cancelled'` atomically before refunding seats.
+- **Live event reference on bookings:** Bookings store `unitPrice` and `totalPrice` at booking time, while `GET /bookings/me` and `POST /bookings/:id/cancel` read the live event so `canCancel` always reflects the event's current start time. Deleting an event with any booking (confirmed or cancelled) is refused with `409`.
+- **Immutable seats on `PUT /events/:id`:** Updating an event rejects past dates and ignores/omits `seatsAvailable`; adding seats is exclusively handled by `POST /events/:id/add-seats` (and refused on past events).
+- **Direct Mongoose in services:** Deliberate same-day trade-off — `routes → controllers → services → models`, with no extra repository abstraction.
+
+---
+
 ## Testing
 
 Integration tests exercise the real Express app through Supertest against a real MongoDB test
-database. There is no in-memory Mongo and no fallback: if `MONGODB_URI_TEST` is unset the suite
-fails fast.
+database (`MONGODB_URI_TEST`). There is no in-memory Mongo and no fallback: if `MONGODB_URI_TEST`
+is unset the suite fails fast.
 
 Coverage is measured by **business rules, not percentages** — each of R1–R12 in `AGENTS.md` has at
-least one named test, plus auth guards on every protected route and two concurrency tests
-(no overselling under parallel bookings, single refund under parallel cancels).
+least one named test, plus auth guards on every protected route, transport hardening checks, and
+two concurrency tests (no overselling under parallel bookings, single refund under parallel cancels).
 
 ```bash
 cd server && npm test
 ```
 
-Test report: `docs/test-report/` (see `docs/test-report/README.md`).
+Latest run: **4 test suites passed, 98 tests passed**. See [`docs/test-report/README.md`](./docs/test-report/README.md) and [`docs/test-report/jest-output.txt`](./docs/test-report/jest-output.txt).
 
 ---
 
 ## Screenshots
 
-_Added after the UI is built._
+_Pending capture — run both apps locally and add the PNGs below under `docs/screenshots/`._
 
-| Screen       | File                |
-| ------------ | ------------------- |
-| Login        | `docs/screenshots/login.png` |
-| Events list  | `docs/screenshots/events.png` |
-| Booking      | `docs/screenshots/booking.png` |
-| My bookings  | `docs/screenshots/my-bookings.png` |
-| Admin events | `docs/screenshots/admin.png` |
+| Screen       | File                                  |
+| ------------ | ------------------------------------- |
+| Login        | `docs/screenshots/login.png`          |
+| Events list  | `docs/screenshots/events.png`         |
+| Booking      | `docs/screenshots/booking.png`        |
+| My bookings  | `docs/screenshots/my-bookings.png`    |
+| Admin events | `docs/screenshots/admin.png`          |
 
 ---
 
@@ -186,5 +195,16 @@ _Added after the UI is built._
 
 ## My AI Usage
 
-_Filled in at the end: which tools were used, for what, and what was reviewed or rewritten by hand.
-The raw session history is committed under `prompts/`._
+_Raw, unedited session histories are stored under `prompts/`._
+
+### Tools used
+
+_To be filled in by the author._
+
+### How I used them
+
+_To be filled in by the author._
+
+### Reflection
+
+_To be filled in by the author._
