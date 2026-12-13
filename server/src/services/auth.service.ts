@@ -3,10 +3,10 @@ import jwt from 'jsonwebtoken'
 import { env } from '../config/env'
 import { toPublicUser, User, type PublicUser, type Role } from '../models/User'
 import { AppError } from '../utils/AppError'
+import { isDuplicateKeyError } from '../utils/mongoErrors'
 import type { LoginInput, RegisterInput } from '../validators/auth.validator'
 
 const BCRYPT_COST = 10
-const DUPLICATE_KEY_CODE = 11000
 
 /** Identical for "unknown email" and "wrong password" so accounts cannot be probed. */
 const INVALID_CREDENTIALS = 'Invalid email or password'
@@ -24,15 +24,6 @@ function issueToken(user: { id: string; role: Role }): string {
 
 function duplicateEmailMessage(email: string): string {
   return `An account with ${email} already exists`
-}
-
-function isDuplicateKeyError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === DUPLICATE_KEY_CODE
-  )
 }
 
 export async function register(input: RegisterInput): Promise<AuthResult> {
