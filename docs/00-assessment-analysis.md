@@ -78,7 +78,7 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 
 ### Models
 
-- [ ] M1 `_id` — [ ] M2 `eventCode` unique — [ ] M3 `name` — [ ] M4 `venue` — [ ] M5 `category` — [ ] M6 `startsAt` — [ ] M7 `ticketPrice` — [ ] M8 `seatsAvailable`
+- [ ] M1 `_id` — [ ] M2 `eventCode` unique — [ ] M3 `name` — [ ] M4 `venue` — [ ] M5 `category` — [ ] M6 `dateTime` - [ ] M7 `price` — [ ] M8 `seatsAvailable`
 - [ ] M9 `userId` — [ ] M10 `eventId` — [ ] M11 `tickets` — [ ] M12 `unitPrice` + `totalPrice` — [ ] M13 `bookedAt` — [ ] M14 `status`
 
 ### Business rules
@@ -102,7 +102,7 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 ### Lifecycles
 
 ```
-Event:    created ──► started (startsAt passes)      add-seats: refused once started
+Event:    created ──► started (dateTime passes)      add-seats: refused once started
           └────────► deleted (only when it has zero bookings, confirmed or cancelled)
 
 Booking:  none ──► confirmed ──► cancelled (terminal)
@@ -134,9 +134,9 @@ Booking:  none ──► confirmed ──► cancelled (terminal)
 | R1/R2 unique code | uppercase normalisation + unique index; Mongo `11000` → 409, on create **and** update |
 | R3/R4 whole ≥ 1 | Zod `z.number().int().min(1)`; reject before any write |
 | R5/R6 seats unchanged on failure | `findOneAndUpdate` filter `{ seatsAvailable: { $gte: tickets } }`; no match → 409, no booking created |
-| R7 no past booking | same filter includes `startsAt: { $gt: now }` |
+| R7 no past booking | same filter includes `dateTime: { $gt: now }` |
 | R8 full record | service inserts all M9–M14 fields |
-| R9/R10 owner + before start | cancel fetches the event's **current** `startsAt`, then filters `{ _id, userId, status: 'confirmed' }` |
+| R9/R10 owner + before start | cancel fetches the event's **current** `dateTime`, then filters `{ _id, userId, status: 'confirmed' }` |
 | R11 refund once | `$inc` seats only after the status flip returned a document |
 | R12 no double cancel | the conditional flip matches nothing on the second call → 409 |
 
@@ -154,14 +154,14 @@ Booking:  none ──► confirmed ──► cancelled (terminal)
 |---|---|
 | D1 | **Every event endpoint requires login**, per the PDF's "Events (Protected)". Login-first app. |
 | D2 | Admin exists only via `npm run seed:admin` (`ADMIN_*` env, idempotent upsert). Public register always creates `user`; a `role` in the body is ignored. |
-| D3 | "Upcoming" = `startsAt > now`, strictly. Sold-out events **are listed**, flagged `soldOut: true`. Sorted ascending. |
+| D3 | "Upcoming" = `dateTime > now`, strictly. Sold-out events **are listed**, flagged `soldOut: true`. Sorted ascending. |
 | D4 | Search params: `name`, `venue`, `category`, `priceMin`, `priceMax`, `dateFrom`, `dateTo`. Case-insensitive partial text; inclusive ranges; upcoming only; empty result = `200 []`. |
-| D5 | **INR**, money as integer paise everywhere, including filters. Client converts for display. |
-| D6 | Booking stores **only** `unitPrice` and `totalPrice` — no event snapshot. Reads populate the live event. Cancel checks the event's **current** `startsAt`. |
+| D5 | **INR**, money as integer rupees everywhere, including filters. No unit change between request, storage and response. |
+| D6 | Booking stores **only** `unitPrice` and `totalPrice` — no event snapshot. Reads populate the live event. Cancel checks the event's **current** `dateTime`. |
 | D7 | Atomic conditional `$inc` for seats; atomic status flip for cancel. |
 | D8 | Errors are **`{ "message": "…" }` only**. Status codes carry the machine-readable meaning. |
 | D9 | `DELETE /events/:id` is refused with 409 when **any** booking exists (confirmed or cancelled). |
-| D10 | `PUT /events/:id` accepts a partial body; `seatsAvailable` is **not** editable through it; a past `startsAt` is rejected. |
+| D10 | `PUT /events/:id` accepts a partial body; `seatsAvailable` is **not** editable through it; a past `dateTime` is rejected. |
 | D11 | `Bearer` JWT, 24 h, no refresh, memory + `localStorage`; helmet, CORS, auth rate limiting. |
 | D12 | Tests use a **real MongoDB test database** via `MONGODB_URI_TEST`; no in-memory server, no fallback. |
 | D13 | Zod + React Router + Tailwind v4. **No frontend tests.** |

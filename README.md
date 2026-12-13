@@ -103,7 +103,7 @@ test, so parallel test files would race.
 
 ## Conventions worth knowing before reading the code
 
-- **Money is integer paise.** `ticketPrice`, `unitPrice`, `totalPrice` are integers, never floats.
+- **Money is an integer number of rupees.** `price`, `unitPrice`, `totalPrice` are integers, never floats. Currency is INR; the UI formats with `Intl.NumberFormat('en-IN', …)`.
   The UI converts to rupees only for display with `Intl.NumberFormat('en-IN', …)`.
 - **Errors are always `{ "message": "…" }`.** Status codes are limited to 400 / 401 / 403 / 404 / 409,
   evaluated in that precedence order.

@@ -9,6 +9,22 @@ If this file and the code disagree, fix one of them. If this file and the assess
 
 ---
 
+## 0. Working agreement
+
+Standing rules for every AI session in this repo. They apply to the whole project.
+
+1. **TDD, and stop at red.** For backend work: write the failing tests first, run them, show the output, then **stop**. Do not implement until the owner explicitly asks for green.
+2. **Layered, SOLID code.** Routes wire things up, controllers handle HTTP, services hold business rules, models hold data. Small functions, clear names, comments that explain *why*.
+3. **One error shape.** `{ "message": "…" }` with 400 / 401 / 403 / 404 / 409 only.
+4. **The AI never commits.** No `git commit`, `git add`, `git tag`, no history rewriting. Leave the work in the working tree; the owner reads the diff and commits.
+5. **No unrequested libraries or features.** No new dependency, route or "nice to have" that the owner did not ask for.
+6. **Some files are the owner's.** When the owner says a file is theirs, do not create, edit or rewrite it — read it and work around it. Owner-owned right now: `server/src/validators/event.validator.ts`.
+7. **Explain every change in a few lines**, in words the owner can defend in an interview: what changed, and why that way.
+
+Settled decisions restated here: `PUT /events/:id` never changes seats (`add-seats` does); past events cannot be booked and cannot receive seats; an event with **any** booking cannot be deleted; all timestamps are stored in UTC; money is integer rupees; the plan and the exact step-by-step prompts live in [`prompts/00-prompt-plan.md`](./prompts/00-prompt-plan.md).
+
+---
+
 ## 1. What we are building
 
 An Event Ticket Booking System: a two-role SPA over a REST API.
@@ -51,10 +67,10 @@ routes → controllers → services → models
 
 ## 3. Money, time, IDs
 
-- **Money is integer minor units (paise).** `ticketPrice`, `unitPrice`, `totalPrice` are integers. Never floats. Currency is **INR**, single currency, no conversion.
-- Query filters `priceMin` / `priceMax` are also **paise**; the client converts from rupees.
-- Display with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })` after dividing by 100.
-- **Time:** `startsAt` is a UTC `Date`. Accept ISO-8601. For a date-only `dateTo`, use end-of-day UTC.
+- **Money is an integer number of rupees.** `price`, `unitPrice`, `totalPrice` are integers. Never floats, never paise, no conversion layer. Currency is fixed to **INR**.
+- Query filters `priceMin` / `priceMax` are in the same integer rupees — no unit change between request, storage and response.
+- Display with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })`.
+- **Time:** `dateTime` is a UTC `Date`. Accept ISO-8601. For a date-only `dateTo`, use end-of-day UTC.
 - IDs are Mongo ObjectIds; expose them as `id` in responses, never `_id`.
 - Normalise `eventCode` to uppercase and trim before storing or comparing.
 
@@ -69,7 +85,7 @@ Every route is prefixed `/api`. **Every event route requires a valid JWT.**
 | POST | `/auth/register` | public | returns token + user |
 | POST | `/auth/login` | public | generic failure message |
 | POST | `/events` | admin | 201 |
-| GET | `/events` | user | upcoming only, `startsAt` ascending |
+| GET | `/events` | user | upcoming only, `dateTime` ascending |
 | GET | `/events/search` | user | registered **before** `/events/:id` |
 | GET | `/events/:id` | user | 404 coverage for the rest of the API |
 | PUT | `/events/:id` | admin | partial body |
@@ -89,14 +105,14 @@ Every route is prefixed `/api`. **Every event route requires a valid JWT.**
 
 // event
 { "id": "…", "eventCode": "NOVA-2026", "name": "…", "venue": "…",
-  "category": "concert", "startsAt": "2026-12-20T18:30:00.000Z",
-  "ticketPrice": 250000, "seatsAvailable": 48, "soldOut": false }
+  "category": "concert", "dateTime": "2026-12-20T18:30:00.000Z",
+  "price": 2500, "seatsAvailable": 48, "soldOut": false }
 
 // booking  (canCancel is computed server-side so the client stays dumb)
-{ "id": "…", "tickets": 2, "unitPrice": 250000, "totalPrice": 500000,
+{ "id": "…", "tickets": 2, "unitPrice": 2500, "totalPrice": 5000,
   "bookedAt": "2026-12-13T09:12:00.000Z", "status": "confirmed", "canCancel": true,
   "event": { "id": "…", "eventCode": "NOVA-2026", "name": "…", "venue": "…",
-             "category": "concert", "startsAt": "2026-12-20T18:30:00.000Z" } }
+             "category": "concert", "dateTime": "2026-12-20T18:30:00.000Z" } }
 ```
 
 ---
@@ -129,8 +145,8 @@ Tests assert the status, so the order must be deterministic.
 **User** — `name`, `email` (unique, lowercase, trimmed), `passwordHash`, `role: 'user' | 'admin'`, timestamps.
 Never return `passwordHash`. bcrypt cost 10.
 
-**Event** — `eventCode` (unique index, uppercase, `^[A-Z0-9-]{3,24}$`), `name`, `venue`, `category` (`concert|conference|sports|theatre`), `startsAt`, `ticketPrice` (integer ≥ 0, paise), `seatsAvailable` (integer ≥ 0), timestamps.
-Indexes: `{ eventCode: 1 }` unique, `{ startsAt: 1 }`, `{ category: 1 }`. `soldOut` is derived, never stored.
+**Event** — `eventCode` (unique index, uppercase, `^[A-Z0-9-]{3,24}$`), `name`, `venue`, `category` (`concert|conference|sports|theatre`), `dateTime`, `price` (integer ≥ 0, rupees), `seatsAvailable` (integer ≥ 0), timestamps.
+Indexes: `{ eventCode: 1 }` unique, `{ dateTime: 1 }`, `{ category: 1 }`. `soldOut` is derived, never stored.
 
 **Booking** — `userId`, `eventId`, `tickets`, `unitPrice`, `totalPrice`, `bookedAt`, `status: 'confirmed' | 'cancelled'`, `cancelledAt?`, timestamps.
 Indexes: `{ userId: 1, bookedAt: -1 }`, `{ eventId: 1 }`.
@@ -149,7 +165,7 @@ Indexes: `{ userId: 1, bookedAt: -1 }`, `{ eventId: 1 }`.
 | R4 | Tickets ≥ 1 | Zod `min(1)` |
 | R5 | Tickets ≤ seats available | atomic write filter `seatsAvailable: { $gte: tickets }` |
 | R6 | Rejection leaves seats unchanged | no write occurs unless the filter matched |
-| R7 | Past events cannot be booked | filter `startsAt: { $gt: now }` |
+| R7 | Past events cannot be booked | filter `dateTime: { $gt: now }` |
 | R8 | Full booking record persisted | service inserts all fields |
 | R9 | Only the owner can cancel | query includes `userId` |
 | R10 | Cancel only before the event **currently** starts | event fetched at cancel time |
@@ -162,7 +178,7 @@ Indexes: `{ userId: 1, bookedAt: -1 }`, `{ eventId: 1 }`.
 
 ```ts
 Event.findOneAndUpdate(
-  { _id, startsAt: { $gt: new Date() }, seatsAvailable: { $gte: tickets } },
+  { _id, dateTime: { $gt: new Date() }, seatsAvailable: { $gte: tickets } },
   { $inc: { seatsAvailable: -tickets } },
   { new: true },
 )
@@ -206,25 +222,32 @@ await Event.updateOne({ _id: cancelled.eventId }, { $inc: { seatsAvailable: canc
 
 ---
 
-## 10. TDD protocol and commits
+## 10. TDD protocol
 
-Each behaviour lands as a triad:
+Each behaviour lands as a triad, and the owner commits each step:
 
 ```
-test(<scope>): describe the behaviour that must fail   ← red
-feat(<scope>): make it pass                            ← green
+test(<scope>): describe the behaviour that must fail   ← red   (AI writes tests, runs them, stops)
+feat(<scope>): make it pass                            ← green (only after the owner says so)
 refactor(<scope>): tidy, behaviour unchanged            ← optional
 ```
 
 - A `feat` commit without its preceding `test` commit is a process violation.
 - Commit small, often, in the imperative mood. History is part of the assessment.
-- **Every AI-assisted commit** ends with a blank line and:
+- **The AI never runs `git commit`.** The owner reviews the diff, runs the app, and commits.
+- When the owner commits, the message carries two blank lines and then the trailer:
 
 ```
+feat: add ticket booking and cancellation
+
+OpenCode generated the implementation; I reviewed and tested it.
+
+
 Co-authored-by: OpenCode <AI@users.noreply.github.com>
 ```
 
-- Commit bodies may note what the AI did vs what was changed by hand.
+- The middle line must be true for that specific commit (who drafted, who fixed, what was verified).
+- Trailer is omitted only when no AI helped with that commit.
 
 ---
 
@@ -245,13 +268,13 @@ Baseline UI hygiene still applies (native elements, labelled inputs, visible `:f
 - [ ] Error responses use `{ message }` and the documented status code
 - [ ] No Mongoose call outside `services/` and `models/`
 - [ ] README updated if the API or a setup step changed
-- [ ] Commit carries the co-author trailer
+- [ ] The owner's commit carries the co-author trailer when AI helped
 
 ---
 
 ## 13. Repository hygiene
 
-- **Never commit:** `.env`, `skillss/`, `pdf_text.txt`, `node_modules/`, `dist/`, `coverage/`.
+- **Never commit:** `.env`, `pdf_text.txt`, the assessment PDF, `node_modules/`, `dist/`, `coverage/`.
 - **Always commit:** `prompts/` (verbatim AI history), `docs/`, source, tests, `README.md`.
 - `prompts/` must hold **raw, unedited, unsummarised** session history. Summarised or converted history is an automatic rejection. Redact only credentials and personal paths.
 - `.env.example` is the only env file in git.
