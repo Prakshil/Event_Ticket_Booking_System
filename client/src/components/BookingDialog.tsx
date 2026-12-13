@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { bookEvent } from '../api/bookings'
 import { errorMessage } from '../lib/errors'
-import { formatINR, pluralise } from '../lib/format'
+import { formatDateTime, formatINR, pluralise } from '../lib/format'
 import type { Event } from '../types'
 import { Alert } from './ui/Alert'
 import { Button } from './ui/Button'
@@ -64,12 +64,19 @@ export function BookingDialog({ event, onClose, onBooked, onRefresh }: BookingDi
       open
       onClose={onClose}
       title={event.name}
-      description={`${event.venue} · ${formatINR(event.price)} per ticket · ${max} ${pluralise(max, 'seat')} left`}
+      description={`${event.venue} · ${formatDateTime(event.dateTime)}`}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error === null ? null : <Alert tone="error">{error}</Alert>}
 
-        <Field label="Tickets" htmlFor="tickets" hint={`Maximum ${max}.`}>
+        <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-stone-600">
+          <span className="font-mono font-medium text-stone-800">{event.eventCode}</span>
+          <span>
+            {formatINR(event.price)} per ticket · {max} {pluralise(max, 'seat')} left
+          </span>
+        </div>
+
+        <Field label="Number of tickets" htmlFor="tickets" hint={`Up to ${max} available.`}>
           <div className="flex items-center gap-2">
             <Button
               variant="secondary"
@@ -77,6 +84,7 @@ export function BookingDialog({ event, onClose, onBooked, onRefresh }: BookingDi
               onClick={() => step(-1)}
               disabled={parsed <= 1 || busy}
               aria-label="One fewer ticket"
+              className="size-10 px-0 text-base"
             >
               −
             </Button>
@@ -89,7 +97,7 @@ export function BookingDialog({ event, onClose, onBooked, onRefresh }: BookingDi
               inputMode="numeric"
               value={tickets}
               onChange={(changeEvent) => setTickets(changeEvent.target.value)}
-              className={`${inputClass} w-24 text-center`}
+              className={`${inputClass} w-24 text-center font-semibold tabular-nums`}
               autoFocus
             />
             <Button
@@ -98,15 +106,26 @@ export function BookingDialog({ event, onClose, onBooked, onRefresh }: BookingDi
               onClick={() => step(1)}
               disabled={parsed >= max || busy}
               aria-label="One more ticket"
+              className="size-10 px-0 text-base"
             >
               +
             </Button>
           </div>
         </Field>
 
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-          <span className="text-sm text-slate-600">Total</span>
-          <span className="text-lg font-semibold text-slate-900">{formatINR(total)}</span>
+        <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/80 px-4 py-3.5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
+            <span>
+              {valid ? `${parsed} × ${formatINR(event.price)}` : 'Enter a valid quantity'}
+            </span>
+            <span>All-inclusive INR</span>
+          </div>
+          <div className="flex items-baseline justify-between border-t border-dashed border-stone-200 pt-2">
+            <span className="text-sm font-medium text-stone-700">Total payable</span>
+            <span className="font-display text-2xl font-bold tabular-nums text-stone-900">
+              {formatINR(total)}
+            </span>
+          </div>
         </div>
 
         <div className="flex justify-end gap-2 pt-1">

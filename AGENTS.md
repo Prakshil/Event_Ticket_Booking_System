@@ -5,7 +5,7 @@ Operational contract for anyone — human or AI — working in this repository.
 **Read order:** `docs/00-assessment-analysis.md` (why) → this file (how) → `README.md` (run).
 If this file and the code disagree, fix one of them. If this file and the assessment PDF disagree, **the PDF wins** and this file gets corrected.
 
-**Status:** backend implemented and green (98 tests); client implemented (typecheck, oxlint, and Vite build clean). Phase 7 docs updated; live browser verification/screenshots and `prompts/` exports pending.
+**Status:** backend implemented and green (110 tests); client implemented (typecheck, oxlint, and Vite build clean). Phase 7 docs updated; live browser verification/screenshots and `prompts/` exports pending.
 
 ---
 
@@ -92,8 +92,9 @@ Every route is prefixed `/api`. **Every event route requires a valid JWT.**
 | DELETE | `/events/:id` | admin | 204; refused if any booking exists |
 | POST | `/events/:id/book` | user | body `{ tickets }` |
 | POST | `/events/:id/add-seats` | admin | body `{ seats }`; refused on past events |
+| GET | `/events/:id/bookings` | admin | attendee name, tickets, bookedAt, status |
 | GET | `/bookings/me` | user | own bookings, `bookedAt` descending |
-| POST | `/bookings/:id/cancel` | owner | checks the event's **current** start time |
+| POST | `/bookings/:id/cancel` | owner | optional `{ tickets }` (defaults to all remaining); checks the event's **current** start time |
 
 **Do not rename, merge or version these paths.** Adding routes is allowed only if documented here first.
 
@@ -113,6 +114,10 @@ Every route is prefixed `/api`. **Every event route requires a valid JWT.**
   "bookedAt": "2026-12-13T09:12:00.000Z", "status": "confirmed", "canCancel": true,
   "event": { "id": "…", "eventCode": "NOVA-2026", "name": "…", "venue": "…",
              "category": "concert", "dateTime": "2026-12-20T18:30:00.000Z" } }
+
+// admin event booking roster (GET /events/:id/bookings)
+[{ "id": "…", "attendeeName": "…", "tickets": 2,
+   "bookedAt": "2026-12-13T09:12:00.000Z", "status": "confirmed" }]
 ```
 
 ---
@@ -186,16 +191,23 @@ Event.findOneAndUpdate(
 
 A pre-flight `findById` is allowed **only to choose the right error message** (404 vs 409 started vs 409 insufficient). Correctness rests on the filter above. If the write returns `null`, respond 409 and create no booking. If the booking insert then fails, `$inc` the seats back (best effort) and log.
 
-**Cancel** flips the booking first, then refunds:
+**Cancel** updates the booking atomically first, then refunds seats:
 
 ```ts
-const cancelled = await Booking.findOneAndUpdate(
-  { _id, userId, status: 'confirmed' },
-  { $set: { status: 'cancelled', cancelledAt: new Date() } },
-  { new: true },
+// Partial cancel (ticketsToCancel < booking.tickets):
+const updated = await Booking.findOneAndUpdate(
+  { _id, userId, status: 'confirmed', tickets: { $gt: ticketsToCancel } },
+  { $inc: { tickets: -ticketsToCancel, totalPrice: -(unitPrice * ticketsToCancel) } },
+  { returnDocument: 'after' },
 )
-if (!cancelled) → 409   // already cancelled, or lost the race
-await Event.updateOne({ _id: cancelled.eventId }, { $inc: { seatsAvailable: cancelled.tickets } })
+// Full cancel (ticketsToCancel === booking.tickets):
+const cancelled = await Booking.findOneAndUpdate(
+  { _id, userId, status: 'confirmed', tickets: ticketsToCancel },
+  { $set: { status: 'cancelled', cancelledAt: new Date() } },
+  { returnDocument: 'after' },
+)
+if (!updatedOrCancelled) → 409   // already cancelled, count changed, or lost the race
+await Event.updateOne({ _id: eventId }, { $inc: { seatsAvailable: ticketsToCancel } })
 ```
 
 ---

@@ -68,3 +68,13 @@ export interface Booking {
   canCancel: boolean
   event: BookingEvent
 }
+
+/** Admin attendee roster entry returned by `GET /events/:id/bookings`. */
+export interface EventBookingAttendee {
+  id: string
+  attendeeName: string
+  tickets: number
+  bookedAt: string
+  status: BookingStatus
+  cancelledAt?: string
+}

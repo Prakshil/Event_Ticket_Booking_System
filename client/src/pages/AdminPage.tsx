@@ -4,6 +4,7 @@ import { AddSeatsDialog } from '../components/AddSeatsDialog'
 import { AdminEventsTable } from '../components/AdminEventsTable'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EditEventDialog } from '../components/EditEventDialog'
+import { EventBookingsDialog } from '../components/EventBookingsDialog'
 import { EventForm } from '../components/EventForm'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
@@ -40,6 +41,8 @@ export function AdminPage() {
   const [deleting, setDeleting] = useState<Event | null>(null)
   const [removing, setRemoving] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  const [viewingBookings, setViewingBookings] = useState<Event | null>(null)
 
   async function handleCreate(values: EventInput) {
     setCreating(true)
@@ -122,9 +125,14 @@ export function AdminPage() {
 
   return (
     <div className={pageClass}>
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Manage events</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <div className="border-b border-stone-200/85 pb-6">
+        <p className="font-mono text-xs font-medium uppercase tracking-widest text-teal-800">
+          Administration
+        </p>
+        <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-stone-900">
+          Manage events
+        </h1>
+        <p className="mt-1.5 text-sm text-stone-600">
           Publish new events, correct details, restock seats or remove an event that nobody
           has booked.
         </p>
@@ -147,10 +155,10 @@ export function AdminPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <section className={`${cardClass} h-fit p-5`} aria-labelledby="create-heading">
-          <h2 id="create-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="create-heading" className="text-base font-semibold text-stone-900">
             Publish an event
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-stone-600">
             The code becomes the event's identity, so it must be unique.
           </p>
           <div className="mt-4">
@@ -166,10 +174,10 @@ export function AdminPage() {
 
         <section aria-labelledby="catalogue-heading" className="space-y-3">
           <div className="flex items-end justify-between gap-3">
-            <h2 id="catalogue-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="catalogue-heading" className="text-base font-semibold text-stone-900">
               Upcoming events
             </h2>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-stone-500">
               {events.length} {pluralise(events.length, 'event')}
             </span>
           </div>
@@ -188,6 +196,7 @@ export function AdminPage() {
           ) : (
             <AdminEventsTable
               events={events}
+              onViewBookings={(event) => setViewingBookings(event)}
               onEdit={(event) => {
                 setEditError(null)
                 setEditing(event)
@@ -243,6 +252,13 @@ export function AdminPage() {
             setDeleting(null)
             setDeleteError(null)
           }}
+        />
+      )}
+
+      {viewingBookings === null ? null : (
+        <EventBookingsDialog
+          event={viewingBookings}
+          onClose={() => setViewingBookings(null)}
         />
       )}
     </div>

@@ -29,6 +29,11 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
 })
 
+const monthFormatter = new Intl.DateTimeFormat('en-IN', { month: 'short' })
+const dayFormatter = new Intl.DateTimeFormat('en-IN', { day: '2-digit' })
+const weekdayFormatter = new Intl.DateTimeFormat('en-IN', { weekday: 'short' })
+const timeFormatter = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' })
+
 /** Renders the viewer's local time; the API always speaks UTC ISO-8601. */
 export function formatDateTime(iso: string): string {
   return dateTimeFormatter.format(new Date(iso))
@@ -36,6 +41,22 @@ export function formatDateTime(iso: string): string {
 
 export function formatShortDate(iso: string): string {
   return shortDateFormatter.format(new Date(iso))
+}
+
+/** Breaks an ISO timestamp into calendar-badge parts so ticket cards stay scannable. */
+export function formatDateParts(iso: string): {
+  month: string
+  day: string
+  weekday: string
+  time: string
+} {
+  const date = new Date(iso)
+  return {
+    month: monthFormatter.format(date).toUpperCase(),
+    day: dayFormatter.format(date),
+    weekday: weekdayFormatter.format(date),
+    time: timeFormatter.format(date),
+  }
 }
 
 /**

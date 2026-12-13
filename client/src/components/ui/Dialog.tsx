@@ -50,16 +50,36 @@ export function Dialog({ open, title, description, onClose, children, footer }: 
       ref={ref}
       aria-labelledby={titleId}
       onClick={handleClick}
-      className="w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-white p-0 text-stone-900 shadow-2xl"
     >
       <div className="space-y-5 p-6">
-        <div className="space-y-1">
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight">
-            {title}
-          </h2>
-          {description === undefined ? null : (
-            <p className="text-sm text-slate-600">{description}</p>
-          )}
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h2 id={titleId} className="text-xl font-semibold tracking-tight text-stone-900">
+              {title}
+            </h2>
+            {description === undefined ? null : (
+              <p className="text-sm text-stone-600">{description}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              className="size-4"
+            >
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </button>
         </div>
 
         <div className="space-y-4">{children}</div>

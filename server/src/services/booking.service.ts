@@ -1,6 +1,13 @@
 import { Types } from 'mongoose'
-import { Booking, toPublicBooking, type PublicBooking } from '../models/Booking'
+import {
+  Booking,
+  toEventBookingAttendee,
+  toPublicBooking,
+  type EventBookingAttendee,
+  type PublicBooking,
+} from '../models/Booking'
 import { Event } from '../models/Event'
+import { User } from '../models/User'
 import { AppError } from '../utils/AppError'
 import type { BookTicketsInput } from '../validators/booking.validator'
 
@@ -87,13 +94,17 @@ export async function listMyBookings(userId: string): Promise<PublicBooking[]> {
 }
 
 /**
- * Flips the status first and refunds second.
+ * Cancels either a portion of a confirmed booking or the whole booking.
  *
- * The `status: 'confirmed'` filter makes the flip a one-time event: of two racing
- * cancels only one matches, and only the winner reaches the `$inc` below. That is what
- * makes a double refund impossible without transactions.
+ * Partial cancels decrement `tickets` and `totalPrice` only when `tickets > count` so
+ * racing requests cannot reduce the booking below 1 or double-refund; full cancels flip
+ * `status` atomically while matching the exact `tickets` count before returning seats.
  */
-export async function cancelBooking(id: unknown, userId: string): Promise<PublicBooking> {
+export async function cancelBooking(
+  id: unknown,
+  userId: string,
+  requestedTickets?: number,
+): Promise<PublicBooking> {
   assertObjectId(id, 'Booking not found')
 
   const booking = await Booking.findById(id)
@@ -116,8 +127,43 @@ export async function cancelBooking(id: unknown, userId: string): Promise<Public
     throw new AppError(409, 'This event has already started and cannot be cancelled')
   }
 
+  const ticketsToCancel = requestedTickets ?? booking.tickets
+  if (ticketsToCancel > booking.tickets) {
+    throw new AppError(409, 'Cannot cancel more tickets than are on this booking')
+  }
+
+  if (ticketsToCancel < booking.tickets) {
+    const refundAmount = booking.unitPrice * ticketsToCancel
+    const updated = await Booking.findOneAndUpdate(
+      {
+        _id: id,
+        userId: toObjectId(userId),
+        status: 'confirmed',
+        tickets: { $gt: ticketsToCancel },
+      },
+      { $inc: { tickets: -ticketsToCancel, totalPrice: -refundAmount } },
+      { returnDocument: 'after' },
+    )
+
+    if (!updated) {
+      throw new AppError(409, 'Booking tickets changed; please refresh and try again')
+    }
+
+    await Event.updateOne(
+      { _id: updated.eventId },
+      { $inc: { seatsAvailable: ticketsToCancel } },
+    )
+
+    return toPublicBooking(updated, event)
+  }
+
   const cancelled = await Booking.findOneAndUpdate(
-    { _id: id, userId: toObjectId(userId), status: 'confirmed' },
+    {
+      _id: id,
+      userId: toObjectId(userId),
+      status: 'confirmed',
+      tickets: ticketsToCancel,
+    },
     { $set: { status: 'cancelled', cancelledAt: new Date() } },
     { returnDocument: 'after' },
   )
@@ -127,8 +173,31 @@ export async function cancelBooking(id: unknown, userId: string): Promise<Public
 
   await Event.updateOne(
     { _id: cancelled.eventId },
-    { $inc: { seatsAvailable: cancelled.tickets } },
+    { $inc: { seatsAvailable: ticketsToCancel } },
   )
 
   return toPublicBooking(cancelled, event)
+}
+
+export async function listEventBookings(id: unknown): Promise<EventBookingAttendee[]> {
+  assertObjectId(id, 'Event not found')
+
+  if (!(await Event.exists({ _id: id }))) {
+    throw new AppError(404, 'Event not found')
+  }
+
+  const bookings = await Booking.find({ eventId: toObjectId(id) }).sort({ bookedAt: -1 })
+  if (bookings.length === 0) return []
+
+  const users = await User.find({ _id: { $in: bookings.map((booking) => booking.userId) } }).select(
+    'name',
+  )
+  const namesById = new Map(users.map((user) => [user._id.toString(), user.name]))
+
+  return bookings.map((booking) =>
+    toEventBookingAttendee(
+      booking,
+      namesById.get(booking.userId.toString()) ?? 'Unknown attendee',
+    ),
+  )
 }

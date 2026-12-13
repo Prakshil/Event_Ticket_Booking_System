@@ -33,6 +33,7 @@ cd server
 npm install
 cp .env.example .env      # then fill in the values below
 npm run seed:admin        # creates the admin account from ADMIN_* env vars
+npm run seed:demo         # optional: seeds 5 demo users (Demo@1234), 16 events & sample bookings
 npm run dev               # http://localhost:4000
 ```
 
@@ -85,6 +86,7 @@ npm run dev               # http://localhost:5173
 | `npm run lint`        | ESLint                                            |
 | `npm run format`      | Prettier                                          |
 | `npm run seed:admin`  | Idempotent admin upsert from `ADMIN_*` env        |
+| `npm run seed:demo`   | Seed 5 demo users, 16 events & sample bookings   |
 
 Tests run with `--runInBand` on purpose: they share one real database and wipe it after each
 test, so parallel test files would race.
@@ -133,6 +135,7 @@ response shapes and the error contract.
 | DELETE | `/events/:id`            | admin  |
 | POST   | `/events/:id/book`       | user   |
 | POST   | `/events/:id/add-seats`  | admin  |
+| GET    | `/events/:id/bookings`   | admin  |
 | GET    | `/bookings/me`           | user   |
 | POST   | `/bookings/:id/cancel`   | owner  |
 
@@ -141,7 +144,7 @@ response shapes and the error contract.
 ## Key design decisions
 
 - **Login-first access:** Every `/api/events` and `/api/bookings` route requires a valid JWT; only registration and login are public.
-- **No read-modify-write on seats:** Booking uses an atomic conditional `findOneAndUpdate` (`dateTime > now` and `seatsAvailable >= tickets`) with best-effort seat restoration if inserting the booking fails; cancellation flips `status: 'confirmed' → 'cancelled'` atomically before refunding seats.
+- **No read-modify-write on seats:** Booking uses an atomic conditional `findOneAndUpdate` (`dateTime > now` and `seatsAvailable >= tickets`) with best-effort seat restoration if inserting the booking fails; cancellation flips `status: 'confirmed' → 'cancelled'` (or atomically decrements remaining `tickets` on partial cancellation) before refunding seats.
 - **Live event reference on bookings:** Bookings store `unitPrice` and `totalPrice` at booking time, while `GET /bookings/me` and `POST /bookings/:id/cancel` read the live event so `canCancel` always reflects the event's current start time. Deleting an event with any booking (confirmed or cancelled) is refused with `409`.
 - **Immutable seats on `PUT /events/:id`:** Updating an event rejects past dates and ignores/omits `seatsAvailable`; adding seats is exclusively handled by `POST /events/:id/add-seats` (and refused on past events).
 - **Direct Mongoose in services:** Deliberate same-day trade-off — `routes → controllers → services → models`, with no extra repository abstraction.
@@ -162,7 +165,7 @@ two concurrency tests (no overselling under parallel bookings, single refund und
 cd server && npm test
 ```
 
-Latest run: **4 test suites passed, 98 tests passed**. See [`docs/test-report/README.md`](./docs/test-report/README.md) and [`docs/test-report/jest-output.txt`](./docs/test-report/jest-output.txt).
+Latest run: **4 test suites passed, 110 tests passed**. See [`docs/test-report/README.md`](./docs/test-report/README.md) and [`docs/test-report/jest-output.txt`](./docs/test-report/jest-output.txt).
 
 ---
 

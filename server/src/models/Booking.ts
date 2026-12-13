@@ -58,6 +58,29 @@ export interface PublicBooking {
   event: PublicBookingEvent
 }
 
+export interface EventBookingAttendee {
+  id: string
+  attendeeName: string
+  tickets: number
+  bookedAt: string
+  status: BookingStatus
+  cancelledAt?: string
+}
+
+export function toEventBookingAttendee(
+  booking: BookingDoc,
+  attendeeName: string,
+): EventBookingAttendee {
+  return {
+    id: booking._id.toString(),
+    attendeeName,
+    tickets: booking.tickets,
+    bookedAt: booking.bookedAt.toISOString(),
+    status: booking.status,
+    ...(booking.cancelledAt ? { cancelledAt: booking.cancelledAt.toISOString() } : {}),
+  }
+}
+
 /**
  * `canCancel` is computed here so the SPA stays dumb: it would otherwise need the
  * server's clock and the current start time to answer "can I still cancel this?".

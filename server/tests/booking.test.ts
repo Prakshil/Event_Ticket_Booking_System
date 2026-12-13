@@ -102,8 +102,10 @@ async function insertBooking(userId: string, eventId: string, bookedAt: Date) {
 const book = (eventId: string, token: string, tickets: unknown) =>
   request(app).post(`/api/events/${eventId}/book`).set(bearer(token)).send({ tickets })
 
-const cancel = (bookingId: string, token: string) =>
-  request(app).post(`/api/bookings/${bookingId}/cancel`).set(bearer(token))
+const cancel = (bookingId: string, token: string, body?: Record<string, unknown>) => {
+  const req = request(app).post(`/api/bookings/${bookingId}/cancel`).set(bearer(token))
+  return body === undefined ? req : req.send(body)
+}
 
 const seatsOf = async (eventId: string, token: string): Promise<number> => {
   const res = await request(app).get(`/api/events/${eventId}`).set(bearer(token))
@@ -443,6 +445,84 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect([first.status, second.status].sort()).toEqual([200, 409])
     expect(await seatsOf(event.id, user.token)).toBe(50)
   })
+
+  it('supports partial cancellation and keeps remaining tickets confirmed', async () => {
+    const user = await makeUser()
+    const admin = await makeUser('admin')
+    const event = await makeEvent(admin.token, { price: 1000, seatsAvailable: 50 })
+
+    const created = await book(event.id, user.token, 5)
+    expect(created.status).toBe(201)
+    expect(await seatsOf(event.id, user.token)).toBe(45)
+
+    const partial = await cancel(created.body.id, user.token, { tickets: 3 })
+
+    expect(partial.status).toBe(200)
+    expect(partial.body).toMatchObject({
+      id: created.body.id,
+      status: 'confirmed',
+      canCancel: true,
+      tickets: 2,
+      unitPrice: 1000,
+      totalPrice: 2000,
+    })
+    expect(partial.body.cancelledAt).toBeUndefined()
+    expect(await seatsOf(event.id, user.token)).toBe(48)
+
+    const remainder = await cancel(created.body.id, user.token, { tickets: 2 })
+    expect(remainder.status).toBe(200)
+    expect(remainder.body).toMatchObject({
+      id: created.body.id,
+      status: 'cancelled',
+      canCancel: false,
+      tickets: 2,
+      totalPrice: 2000,
+    })
+    expect(await seatsOf(event.id, user.token)).toBe(50)
+  })
+
+  it.each([0, -1, 1.5, 'two'])(
+    'rejects partial cancel tickets=%p with 400 and leaves booking and seats unchanged',
+    async (tickets) => {
+      const user = await makeUser()
+      const admin = await makeUser('admin')
+      const event = await makeEvent(admin.token, { seatsAvailable: 50 })
+
+      const created = await book(event.id, user.token, 5)
+      const res = await cancel(created.body.id, user.token, { tickets })
+
+      expect(res.status).toBe(400)
+      expect(await seatsOf(event.id, user.token)).toBe(45)
+    },
+  )
+
+  it('rejects cancelling more tickets than remain on the booking with 409', async () => {
+    const user = await makeUser()
+    const admin = await makeUser('admin')
+    const event = await makeEvent(admin.token, { seatsAvailable: 50 })
+
+    const created = await book(event.id, user.token, 5)
+    const res = await cancel(created.body.id, user.token, { tickets: 6 })
+
+    expect(res.status).toBe(409)
+    expect(await seatsOf(event.id, user.token)).toBe(45)
+  })
+
+  it('prevents concurrent partial cancels from refunding more than booked', async () => {
+    const user = await makeUser()
+    const admin = await makeUser('admin')
+    const event = await makeEvent(admin.token, { seatsAvailable: 50 })
+
+    const created = await book(event.id, user.token, 5)
+
+    const [first, second] = await Promise.all([
+      cancel(created.body.id, user.token, { tickets: 3 }),
+      cancel(created.body.id, user.token, { tickets: 3 }),
+    ])
+
+    expect([first.status, second.status].sort()).toEqual([200, 409])
+    expect(await seatsOf(event.id, user.token)).toBe(48)
+  })
 })
 
 describe('DELETE /api/events/:id with bookings', () => {
@@ -473,5 +553,96 @@ describe('DELETE /api/events/:id with bookings', () => {
 
     // D9: any booking blocks deletion, confirmed or cancelled.
     expect(res.status).toBe(409)
+  })
+})
+
+describe('GET /api/events/:id/bookings', () => {
+  it('rejects a request without a token with 401', async () => {
+    const res = await request(app).get(`/api/events/${unknownId()}/bookings`)
+    expect(res.status).toBe(401)
+  })
+
+  it('forbids a normal user with 403', async () => {
+    const user = await makeUser()
+    const admin = await makeUser('admin')
+    const event = await makeEvent(admin.token)
+
+    const res = await request(app)
+      .get(`/api/events/${event.id}/bookings`)
+      .set(bearer(user.token))
+
+    expect(res.status).toBe(403)
+  })
+
+  it('answers 404 for an event that does not exist or a malformed id', async () => {
+    const admin = await makeUser('admin')
+
+    const missing = await request(app)
+      .get(`/api/events/${unknownId()}/bookings`)
+      .set(bearer(admin.token))
+    const malformed = await request(app)
+      .get('/api/events/not-an-id/bookings')
+      .set(bearer(admin.token))
+
+    expect(missing.status).toBe(404)
+    expect(malformed.status).toBe(404)
+  })
+
+  it('returns attendee name and booking time for that event only, newest first, without secrets', async () => {
+    const admin = await makeUser('admin')
+    const alice = await User.create({
+      name: 'Alice Verma',
+      email: 'alice.roster@example.com',
+      passwordHash: await bcrypt.hash('Secret@123', 4),
+      role: 'user',
+    })
+    const bob = await User.create({
+      name: 'Bob Nair',
+      email: 'bob.roster@example.com',
+      passwordHash: await bcrypt.hash('Secret@123', 4),
+      role: 'user',
+    })
+
+    const targetEvent = await makeEvent(admin.token)
+    const otherEvent = await makeEvent(admin.token)
+
+    const t1 = new Date('2026-12-10T10:00:00.000Z')
+    const t2 = new Date('2026-12-11T15:30:00.000Z')
+    await insertBooking(alice._id.toString(), targetEvent.id, t1)
+    await insertBooking(bob._id.toString(), targetEvent.id, t2)
+    await insertBooking(alice._id.toString(), otherEvent.id, new Date('2026-12-12T08:00:00.000Z'))
+
+    const res = await request(app)
+      .get(`/api/events/${targetEvent.id}/bookings`)
+      .set(bearer(admin.token))
+
+    expect(res.status).toBe(200)
+    expect(res.body).toHaveLength(2)
+    expect(res.body[0]).toMatchObject({
+      attendeeName: 'Bob Nair',
+      tickets: 1,
+      bookedAt: t2.toISOString(),
+      status: 'confirmed',
+    })
+    expect(res.body[1]).toMatchObject({
+      attendeeName: 'Alice Verma',
+      tickets: 1,
+      bookedAt: t1.toISOString(),
+      status: 'confirmed',
+    })
+    expect(res.body[0].passwordHash).toBeUndefined()
+    expect(res.body[0].email).toBeUndefined()
+  })
+
+  it('returns an empty list when the event has no bookings', async () => {
+    const admin = await makeUser('admin')
+    const event = await makeEvent(admin.token)
+
+    const res = await request(app)
+      .get(`/api/events/${event.id}/bookings`)
+      .set(bearer(admin.token))
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual([])
   })
 })

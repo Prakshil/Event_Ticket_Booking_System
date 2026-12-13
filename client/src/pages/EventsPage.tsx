@@ -14,7 +14,7 @@ import {
   toSearchQuery,
   type EventFilters,
 } from '../lib/filters'
-import { pluralise } from '../lib/format'
+import { formatINR, pluralise } from '../lib/format'
 import { useAsyncData } from '../lib/useAsyncData'
 import type { Event } from '../types'
 
@@ -24,8 +24,6 @@ export function EventsPage() {
   const [bookingEventSnap, setBookingEventSnap] = useState<Event | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  // The applied filters drive the request; the draft only changes as the user types, so a
-  // search happens on submit rather than on every keystroke.
   const query = useMemo(() => toSearchQuery(appliedFilters), [appliedFilters])
   const filtering = Object.keys(query).length > 0
 
@@ -43,8 +41,17 @@ export function EventsPage() {
     bookingEventSnap === null
       ? null
       : (events.find((item) => item.id === bookingEventSnap.id) ?? bookingEventSnap)
-  // Counted from what is actually applied, so Clear stays usable after a filter is edited.
   const activeCount = countActiveFilters(appliedFilters)
+
+  const openSeats = events.reduce((sum, item) => sum + item.seatsAvailable, 0)
+  const lowestPrice =
+    events.length > 0 ? Math.min(...events.map((item) => item.price)) : null
+
+  function handleSelectCategory(category: string) {
+    setNotice(null)
+    setDraftFilters((current) => ({ ...current, category }))
+    setAppliedFilters((current) => ({ ...current, category }))
+  }
 
   function handleSearch() {
     setNotice(null)
@@ -63,38 +70,68 @@ export function EventsPage() {
 
     if (booked !== null) {
       setNotice(
-        `Booked ${tickets} ${pluralise(tickets, 'ticket')} for ${booked.name}. They are waiting under My bookings.`,
+        `Confirmed ${tickets} ${pluralise(tickets, 'ticket')} for ${booked.name}. View your pass under My bookings.`,
       )
     }
 
-    // Seats changed on the server, so the cards must be re-read instead of patched locally.
     reload()
   }
 
   return (
     <div className={pageClass}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col justify-between gap-4 border-b border-stone-200/85 pb-6 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <p className="font-mono text-xs font-medium uppercase tracking-widest text-teal-800">
+            Live box office
+          </p>
+          <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
             Upcoming events
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1.5 max-w-xl text-sm text-stone-600">
             {filtering
-              ? 'Results match your filters.'
-              : 'Every event that has not started yet, soonest first.'}
+              ? 'Showing events matching your active filters.'
+              : 'Pick a live show, conference, match, or play and lock in your seats at face value.'}
           </p>
         </div>
-        {loading && data !== null ? (
-          <span className="text-xs font-medium text-slate-500" role="status">
-            Updating…
-          </span>
-        ) : null}
+
+        <div className="flex flex-wrap items-center gap-4 text-xs text-stone-600">
+          {loading && data !== null ? (
+            <span className="font-medium text-teal-800" role="status">
+              Refreshing…
+            </span>
+          ) : data !== null ? (
+            <>
+              <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 shadow-2xs">
+                <span className="block text-[11px] text-stone-500">Events</span>
+                <span className="font-display text-base font-bold tabular-nums text-stone-900">
+                  {events.length}
+                </span>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 shadow-2xs">
+                <span className="block text-[11px] text-stone-500">Seats open</span>
+                <span className="font-display text-base font-bold tabular-nums text-stone-900">
+                  {openSeats}
+                </span>
+              </div>
+              {lowestPrice !== null ? (
+                <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 shadow-2xs">
+                  <span className="block text-[11px] text-stone-500">Starting at</span>
+                  <span className="font-display text-base font-bold tabular-nums text-stone-900">
+                    {formatINR(lowestPrice)}
+                  </span>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
 
       <div className="mt-6">
         <SearchFilters
           filters={draftFilters}
+          appliedCategory={appliedFilters.category}
           onChange={setDraftFilters}
+          onSelectCategory={handleSelectCategory}
           onSubmit={handleSearch}
           onClear={handleClear}
           activeCount={activeCount}
@@ -103,13 +140,13 @@ export function EventsPage() {
       </div>
 
       {notice === null ? null : (
-        <div className="mt-4">
+        <div className="mt-5">
           <Alert tone="success">{notice}</Alert>
         </div>
       )}
 
       {error === null ? null : (
-        <div className="mt-4 space-y-2">
+        <div className="mt-5 space-y-2">
           <Alert tone="error">{error}</Alert>
           <Button variant="secondary" size="sm" onClick={reload}>
             Try again
@@ -119,7 +156,7 @@ export function EventsPage() {
 
       <div className="mt-6">
         {loading && data === null ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <EventCardSkeleton />
             <EventCardSkeleton />
             <EventCardSkeleton />
@@ -141,7 +178,7 @@ export function EventsPage() {
             }
           />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
               <EventCard key={event.id} event={event} onBook={setBookingEventSnap} />
             ))}

@@ -1,4 +1,4 @@
-import { formatDateTime, formatINR, pluralise } from '../lib/format'
+import { categoryLabel, formatDateParts, formatDateTime, formatINR, pluralise } from '../lib/format'
 import type { Booking } from '../types'
 import { Badge } from './ui/Badge'
 import { Button } from './ui/Button'
@@ -10,58 +10,76 @@ interface BookingRowProps {
 }
 
 /**
- * One booking. `canCancel` comes from the server, which checks the event's *current* start
- * time, so the button never disagrees with what cancelling would actually do.
+ * Two-part horizontal ticket pass. `canCancel` comes from the server, which checks the
+ * event's *current* start time, so the button never disagrees with what cancelling will do.
  */
 export function BookingRow({ booking, onCancel }: BookingRowProps) {
   const cancelled = booking.status === 'cancelled'
+  const date = formatDateParts(booking.event.dateTime)
 
   return (
-    <li className={`${cardClass} p-5 ${cancelled ? 'opacity-80' : ''}`}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">{booking.event.name}</h2>
-            <Badge tone={cancelled ? 'neutral' : 'success'}>
-              {cancelled ? 'Cancelled' : 'Confirmed'}
-            </Badge>
-          </div>
-          <p className="font-mono text-xs text-slate-500">{booking.event.eventCode}</p>
-          <p className="text-sm text-slate-600">
-            {booking.event.venue} · {formatDateTime(booking.event.dateTime)}
-          </p>
-          <p className="text-xs text-slate-500">
-            Booked {formatDateTime(booking.bookedAt)}
-            {booking.cancelledAt === undefined
-              ? null
-              : ` · Cancelled ${formatDateTime(booking.cancelledAt)}`}
-          </p>
+    <li
+      className={`${cardClass} grid overflow-hidden md:grid-cols-[1fr_14rem] ${
+        cancelled ? 'bg-stone-50/70 opacity-85' : ''
+      }`}
+    >
+      <div className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={cancelled ? 'neutral' : 'success'}>
+            {cancelled ? 'Cancelled' : 'Confirmed'}
+          </Badge>
+          <Badge tone="accent">{categoryLabel(booking.event.category)}</Badge>
+          <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] font-medium text-stone-600">
+            {booking.event.eventCode}
+          </span>
         </div>
 
-        <div className="text-right">
-          <p className="text-sm text-slate-600">
-            {booking.tickets} × {formatINR(booking.unitPrice)}
-          </p>
-          <p className="text-lg font-semibold text-slate-900">{formatINR(booking.totalPrice)}</p>
-          <p className="text-xs text-slate-500">
-            {booking.tickets} {pluralise(booking.tickets, 'ticket')}
-          </p>
-        </div>
-      </div>
+        <h2 className="font-display mt-3 text-xl font-semibold tracking-tight text-stone-900">
+          {booking.event.name}
+        </h2>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-        <p className="text-xs text-slate-500">
+        <p className="mt-1.5 text-sm text-stone-600">
+          {booking.event.venue} · {date.weekday}, {date.day}{' '}
+          {date.month.charAt(0) + date.month.slice(1).toLowerCase()} · {date.time}
+        </p>
+
+        <p className="mt-3 text-xs text-stone-500">
+          Booked {formatDateTime(booking.bookedAt)}
+          {booking.cancelledAt === undefined
+            ? null
+            : ` · Cancelled ${formatDateTime(booking.cancelledAt)}`}
+        </p>
+
+        <p className="mt-2 text-xs text-stone-500">
           {cancelled
             ? 'The seats from this booking are back on sale.'
             : booking.canCancel
-              ? 'You can cancel until the event starts.'
-              : 'Cancelling is closed because the event has started.'}
+              ? 'Free cancellation until the event starts.'
+              : 'Cancellation closed because the event has started.'}
         </p>
+      </div>
+
+      {/* Ticket stub side */}
+      <div className="flex flex-row items-center justify-between gap-4 border-t border-dashed border-stone-200 bg-stone-50/70 p-5 md:flex-col md:items-end md:justify-between md:border-l md:border-t-0">
+        <div className="md:text-right">
+          <p className="text-xs text-stone-500">
+            {booking.tickets} {pluralise(booking.tickets, 'ticket')} ×{' '}
+            {formatINR(booking.unitPrice)}
+          </p>
+          <p className="font-display mt-0.5 text-2xl font-bold tabular-nums text-stone-900">
+            {formatINR(booking.totalPrice)}
+          </p>
+        </div>
+
         {booking.canCancel ? (
           <Button variant="secondary" size="sm" onClick={() => onCancel(booking)}>
             Cancel booking
           </Button>
-        ) : null}
+        ) : (
+          <span className="font-mono text-[11px] uppercase tracking-wider text-stone-400">
+            {cancelled ? 'Voided' : 'Locked'}
+          </span>
+        )}
       </div>
     </li>
   )

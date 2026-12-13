@@ -49,7 +49,7 @@ export function LoginPage() {
       footer={
         <>
           New here?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">
+          <Link to="/register" className="font-semibold text-teal-700 hover:text-teal-800">
             Create an account
           </Link>
         </>
@@ -88,8 +88,8 @@ export function LoginPage() {
           Sign in
         </Button>
 
-        <p className="text-center text-xs text-slate-500">
-          Administrators sign in with the same form and get one extra screen.
+        <p className="text-center text-xs text-stone-500">
+          Administrators sign in with the same form and unlock event management.
         </p>
       </form>
     </AuthLayout>

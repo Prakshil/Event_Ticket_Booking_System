@@ -21,13 +21,13 @@ export function ProtectedRoute({ adminOnly = false }: ProtectedRouteProps) {
   if (adminOnly && user.role !== 'admin') {
     return (
       <div className="mx-auto w-full max-w-xl px-4 py-20 text-center">
-        <h1 className="text-xl font-semibold text-slate-900">Administrators only</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="font-display text-2xl font-semibold text-stone-900">Administrators only</h1>
+        <p className="mt-2 text-sm text-stone-600">
           This area manages events. Your account does not have permission to open it.
         </p>
         <Link
           to="/events"
-          className="mt-6 inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+          className="mt-6 inline-flex rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-stone-800"
         >
           Back to events
         </Link>

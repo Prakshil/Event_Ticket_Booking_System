@@ -1,14 +1,54 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
   color-scheme: light;
 }
 
+body {
+  font-family: var(--font-sans);
+  background-color: #faf9f6;
+  color: #1c1917;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+}
+
 /* Styled once here because ::backdrop is outside the utility layer's reach in a way that
-   is easy to get subtly wrong. Matches the slate palette used across the app. */
+   is easy to get subtly wrong. Matches the warm obsidian palette used across the app. */
 dialog::backdrop {
-  background-color: rgb(15 23 42 / 0.45);
-  backdrop-filter: blur(2px);
+  background-color: rgb(28 25 23 / 0.5);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+dialog[open] {
+  animation: dialogIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
 }
 
 /* The navbar is sticky; keep in-page anchors from landing underneath it. */

@@ -17,7 +17,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-slate-50">
+        <div className="flex min-h-[100dvh] flex-col bg-[#FAF9F6] text-stone-900">
           <Navbar />
 
           <main className="flex-1">
@@ -40,9 +40,10 @@ export default function App() {
             </Routes>
           </main>
 
-          <footer className="border-t border-slate-200 bg-white">
-            <div className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-slate-500 sm:px-6 lg:px-8">
-              Event Ticket Booking · Prices in INR, inclusive of taxes.
+          <footer className="border-t border-stone-200/80 bg-white/80">
+            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-stone-500 sm:px-6 lg:px-8">
+              <span>Event Tickets · Live inventory &amp; instant seat reservation</span>
+              <span>All prices in INR (₹)</span>
             </div>
           </footer>
         </div>

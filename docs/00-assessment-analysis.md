@@ -74,7 +74,7 @@ The template's folder shape is adopted as-is otherwise. **No repository layer** 
 
 - [x] E1 `POST /api/auth/register` — [x] E2 `POST /api/auth/login`
 - [x] E3 `POST /api/events` (admin) — [x] E4 `GET /api/events` — [x] E5 `GET /api/events/search` — [x] E12 `GET /api/events/:id` — [x] E6 `PUT /api/events/:id` (admin) — [x] E7 `DELETE /api/events/:id` (admin)
-- [x] E8 `POST /api/events/:id/book` — [x] E9 `POST /api/events/:id/add-seats` (admin, not on past events) — [x] E10 `GET /api/bookings/me` — [x] E11 `POST /api/bookings/:id/cancel` (owner)
+- [x] E8 `POST /api/events/:id/book` — [x] E9 `POST /api/events/:id/add-seats` (admin, not on past events) — [x] E13 `GET /api/events/:id/bookings` (admin) — [x] E10 `GET /api/bookings/me` — [x] E11 `POST /api/bookings/:id/cancel` (owner, supports partial `{ tickets }`)
 
 ### Models
 
@@ -219,18 +219,11 @@ Each phase ends green and committed. Every feature is a `test → feat` pair (pl
 
 ## 7. Status
 
-Backend complete and green: 98 tests across auth, events, bookings and transport headers, with
-typecheck and lint clean. Every endpoint E1–E12 and every rule R1–R12 has a named test, including
-the two concurrency proofs (parallel bookings never oversell, parallel cancels refund once).
+Backend complete and green: 110 tests across auth, events, bookings (including admin event-wise roster and partial/concurrent cancellations) and transport headers, with typecheck and lint clean.
 
-Frontend complete (phases 5–6): typed `fetch` client with token handling and 401 logout,
-`AuthProvider`, guarded routes, navbar, login/register, event cards with search and filters, the
-booking dialog (kept synced on refresh), My Bookings with cancel, and the admin console (create,
-edit, delete, add seats). Gated by `npm run typecheck`, `npm run lint` (`oxlint`), and `npm run build`.
+Frontend complete (phases 5–6 + UI polish): typed `fetch` client with token handling and 401 logout, `AuthProvider`, guarded routes, navbar, split-panel auth screens, ticket-stub event cards with category chips and filters, booking dialog (synced on refresh), My Bookings with partial/full cancel dialog, and the admin console (create, edit, delete, add seats, view event bookings). Gated by `npm run typecheck`, `npm run lint` (`oxlint`), and `npm run build`.
 
-Phase 7 documentation updated: `docs/test-report/README.md` + `docs/test-report/jest-output.txt`
-populated from the 98-test Jest run, and `README.md` updated with key design decisions, test
-summary, and `My AI Usage` subheadings.
+Phase 7 documentation updated: `docs/test-report/README.md` + `docs/test-report/jest-output.txt` populated from the 110-test Jest run, `seed:demo` script added and executed (5 demo users, 16 events across all categories, 10 bookings), and `README.md` updated with key design decisions, API table, test summary, and `My AI Usage` subheadings.
 
 Still outstanding: capturing live UI screenshots into `docs/screenshots/` (blocked in this session
 because Chrome remote debugging was not active), filling in `My AI Usage`, exporting raw sessions

@@ -3,14 +3,14 @@
 Real execution output from `server/`:
 
 - Command: `cd server && node node_modules/jest/bin/jest.js --runInBand --verbose --no-colors`
-- Result: **4 test suites passed, 98 tests passed, 0 failed** (real MongoDB via `MONGODB_URI_TEST`)
+- Result: **4 test suites passed, 110 tests passed, 0 failed** (real MongoDB via `MONGODB_URI_TEST`)
 - Raw output: [`jest-output.txt`](./jest-output.txt)
 
 ```text
 Test Suites: 4 passed, 4 total
-Tests:       98 passed, 98 total
+Tests:       110 passed, 110 total
 Snapshots:   0 total
-Time:        48.498 s, estimated 62 s
+Time:        58.875 s
 Ran all test suites.
 ```
 
@@ -45,6 +45,8 @@ Ran all test suites.
 | Role spoofing blocked on register | `auth.test.ts` — `POST /api/auth/register › ignores a role sent in the body and always creates a normal user` |
 | `/events/search` reachable (route order) | `event.test.ts` — `GET /api/events/search › is reachable instead of being swallowed by the /:id route` |
 | Parallel bookings never oversell | `booking.test.ts` — `POST /api/events/:id/book › never oversells when two requests race for the last seat` |
-| Parallel cancels refund once | `booking.test.ts` — `POST /api/bookings/:id/cancel › refunds once when two cancels race` |
+| Parallel cancels refund once | `booking.test.ts` — `POST /api/bookings/:id/cancel › refunds once when two cancels race`; `prevents concurrent partial cancels from refunding more than booked` |
+| Partial ticket cancellation | `booking.test.ts` — `POST /api/bookings/:id/cancel › supports partial cancellation and keeps remaining tickets confirmed`; invalid/over-cancel guards (`400`/`409`) |
+| Admin event-wise booking roster | `booking.test.ts` — `GET /api/events/:id/bookings` (`401`/`403`/`404`/`200` attendee name + booking time, no secrets) |
 | Delete blocked when any booking exists | `booking.test.ts` — `DELETE /api/events/:id with bookings › refuses to delete an event that has a booked seat with 409` & `refuses to delete an event whose only booking was cancelled` |
 | Transport hardening (CORS, Helmet) | `security.test.ts` — `transport hardening` (3 tests) |
