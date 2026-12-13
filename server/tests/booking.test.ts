@@ -198,6 +198,20 @@ describe('POST /api/events/:id/book', () => {
     expect(res.status).toBe(409)
   })
 
+  it('rejects a body without tickets with 400', async () => {
+    const user = await makeUser()
+    const admin = await makeUser('admin')
+    const event = await makeEvent(admin.token, { seatsAvailable: 50 })
+
+    const res = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set(bearer(user.token))
+      .send({})
+
+    expect(res.status).toBe(400)
+    expect(await seatsOf(event.id, user.token)).toBe(50)
+  })
+
   it('answers 404 for an event that does not exist', async () => {
     const user = await makeUser()
     const res = await book(unknownId(), user.token, 1)
