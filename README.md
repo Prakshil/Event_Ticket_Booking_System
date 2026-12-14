@@ -201,13 +201,10 @@ _Pending capture — run both apps locally and add the PNGs below under `docs/sc
 _Raw, unedited session histories are stored under `prompts/`._
 
 ### Tools used
-
-_To be filled in by the author._
+Opencode & Antigravity
 
 ### How I used them
 
-_To be filled in by the author._
+Mostly for the phase wise coding and testing part.
 
-### Reflection
 
-_To be filled in by the author._
